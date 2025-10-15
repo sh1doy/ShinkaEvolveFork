@@ -93,11 +93,13 @@ class EvolutionRunner:
         evo_config: EvolutionConfig,
         job_config: JobConfig,
         db_config: DatabaseConfig,
+        llm_config: dict = None,
         verbose: bool = True,
     ):
         self.evo_config = evo_config
         self.job_config = job_config
         self.db_config = db_config
+        self.llm_config = llm_config or {}
         self.verbose = verbose
 
         print_gradient_logo((255, 0, 0), (255, 255, 255))
@@ -168,6 +170,8 @@ class EvolutionRunner:
         self.llm = LLMClient(
             model_names=evo_config.llm_models,
             model_selection=self.llm_selection,
+            api_key=self.llm_config.get('api_key'),
+            base_url=self.llm_config.get('base_url'),
             **evo_config.llm_kwargs,
             verbose=verbose,
         )
@@ -182,6 +186,8 @@ class EvolutionRunner:
         if evo_config.meta_llm_models is not None:
             self.meta_llm = LLMClient(
                 model_names=evo_config.meta_llm_models,
+                api_key=self.llm_config.get('api_key'),
+                base_url=self.llm_config.get('base_url'),
                 **evo_config.meta_llm_kwargs,
                 verbose=verbose,
             )
@@ -191,6 +197,8 @@ class EvolutionRunner:
         if evo_config.novelty_llm_models is not None:
             self.novelty_llm = LLMClient(
                 model_names=evo_config.novelty_llm_models,
+                api_key=self.llm_config.get('api_key'),
+                base_url=self.llm_config.get('base_url'),
                 **evo_config.novelty_llm_kwargs,
                 verbose=verbose,
             )

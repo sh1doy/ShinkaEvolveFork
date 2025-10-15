@@ -12,6 +12,11 @@ run_name: ${now:%Y.%m.%d}${now:%H%M%S}
 
 output_dir: ${results_dir}/${exp_name}/${run_name}${variant_suffix}
 
+# LLM Configuration for custom API key and base URL
+llm_config:
+  api_key: null  # Override with custom API key
+  base_url: null  # Override with custom base URL
+
 hydra:
   run:
     dir: ${output_dir}

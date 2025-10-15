@@ -1,4 +1,4 @@
-from typing import Any, Tuple
+from typing import Any, Tuple, Optional, Dict
 import os
 import anthropic
 import openai
@@ -17,11 +17,21 @@ env_path = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(dotenv_path=env_path, override=True)
 
 
-def get_client_llm(model_name: str, structured_output: bool = False) -> Tuple[Any, str]:
+def get_client_llm(
+    model_name: str,
+    structured_output: bool = False,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+    **kwargs
+) -> Tuple[Any, str]:
     """Get the client and model for the given model name.
 
     Args:
         model_name (str): The name of the model to get the client.
+        structured_output (bool): Whether to enable structured output.
+        api_key (Optional[str]): Override API key for the client.
+        base_url (Optional[str]): Override base URL for the client.
+        **kwargs: Additional arguments for client configuration.
 
     Raises:
         ValueError: If the model is not supported.
@@ -31,7 +41,10 @@ def get_client_llm(model_name: str, structured_output: bool = False) -> Tuple[An
     """
     # print(f"Getting client for model {model_name}")
     if model_name in CLAUDE_MODELS.keys():
-        client = anthropic.Anthropic()
+        client = anthropic.Anthropic(
+            api_key=api_key,
+            base_url=base_url
+        )
         if structured_output:
             client = instructor.from_anthropic(
                 client, mode=instructor.mode.Mode.ANTHROPIC_JSON
@@ -48,30 +61,33 @@ def get_client_llm(model_name: str, structured_output: bool = False) -> Tuple[An
                 client, mode=instructor.mode.Mode.ANTHROPIC_JSON
             )
     elif model_name in OPENAI_MODELS.keys():
-        client = openai.OpenAI()
+        client = openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url
+        )
         if structured_output:
             client = instructor.from_openai(client, mode=instructor.Mode.TOOLS_STRICT)
     elif model_name.startswith("azure-"):
         # get rid of the azure- prefix
         model_name = model_name.split("azure-")[-1]
         client = openai.AzureOpenAI(
-            api_key=os.getenv("AZURE_OPENAI_API_KEY"),
+            api_key=api_key or os.getenv("AZURE_OPENAI_API_KEY"),
             api_version=os.getenv("AZURE_API_VERSION"),
-            azure_endpoint=os.getenv("AZURE_API_ENDPOINT"),
+            azure_endpoint=base_url or os.getenv("AZURE_API_ENDPOINT")
         )
         if structured_output:
             client = instructor.from_openai(client, mode=instructor.Mode.TOOLS_STRICT)
     elif model_name in DEEPSEEK_MODELS.keys():
         client = openai.OpenAI(
-            api_key=os.environ["DEEPSEEK_API_KEY"],
-            base_url="https://api.deepseek.com",
+            api_key=api_key or os.environ["DEEPSEEK_API_KEY"],
+            base_url=base_url or "https://api.deepseek.com"
         )
         if structured_output:
             client = instructor.from_openai(client, mode=instructor.Mode.MD_JSON)
     elif model_name in GEMINI_MODELS.keys():
         client = openai.OpenAI(
-            api_key=os.environ["GEMINI_API_KEY"],
-            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+            api_key=api_key or os.environ["GEMINI_API_KEY"],
+            base_url=base_url or "https://generativelanguage.googleapis.com/v1beta/openai/"
         )
         if structured_output:
             client = instructor.from_openai(

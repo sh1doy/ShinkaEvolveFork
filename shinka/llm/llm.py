@@ -26,6 +26,8 @@ class LLMClient:
         model_sample_probs: Optional[List[float]] = None,
         output_model: Optional[BaseModel] = None,
         verbose: bool = True,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
     ):
         self.temperatures = temperatures
         self.max_tokens = max_tokens
@@ -44,6 +46,8 @@ class LLMClient:
         self.output_model = output_model
         self.structured_output = output_model is not None
         self.verbose = verbose
+        self.api_key = api_key
+        self.base_url = base_url
 
     def batch_query(
         self,
@@ -262,6 +266,8 @@ class LLMClient:
                     msg_history=msg_history,
                     output_model=self.output_model,
                     model_posteriors=model_posteriors,
+                    api_key=self.api_key,
+                    base_url=self.base_url,
                     **llm_kwargs,
                 )
                 if self.verbose and hasattr(result, "cost") and result.cost is not None:

@@ -19,10 +19,14 @@ def main(cfg: DictConfig):
     db_cfg = hydra.utils.instantiate(cfg.db_config)
     evo_cfg = hydra.utils.instantiate(cfg.evo_config)
 
+    # Get llm_config if it exists
+    llm_config = cfg.get('llm_config', {})
+
     evo_runner = EvolutionRunner(
         evo_config=evo_cfg,
         job_config=job_cfg,
         db_config=db_cfg,
+        llm_config=llm_config,
         verbose=cfg.verbose,
     )
     evo_runner.run()

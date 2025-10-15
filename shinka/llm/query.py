@@ -198,8 +198,15 @@ def query(
     **kwargs,
 ) -> QueryResult:
     """Query the LLM."""
+    # Get API key and base URL from kwargs if provided
+    api_key = kwargs.pop('api_key', None)
+    base_url = kwargs.pop('base_url', None)
+
     client, model_name = get_client_llm(
-        model_name, structured_output=output_model is not None
+        model_name,
+        structured_output=output_model is not None,
+        api_key=api_key,
+        base_url=base_url
     )
     if model_name in CLAUDE_MODELS.keys() or "anthropic" in model_name:
         query_fn = query_anthropic
