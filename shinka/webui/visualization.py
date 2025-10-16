@@ -22,6 +22,7 @@ import threading
 import time
 import urllib.parse
 import webbrowser
+import yaml
 from pathlib import Path
 from typing import Optional, Dict, Any, Tuple
 
@@ -33,6 +34,25 @@ WEASYPRINT_AVAILABLE = False
 DEFAULT_PORT = 8000
 CACHE_EXPIRATION_SECONDS = 5  # Cache data for 5 seconds
 db_cache: Dict[str, Tuple[float, Any]] = {}
+
+
+def load_config_settings(search_root: str) -> Dict[str, Any]:
+    """Load API settings from config.yaml if available."""
+    config_path = os.path.join(search_root, "configs", "config.yaml")
+
+    if os.path.exists(config_path):
+        try:
+            with open(config_path, 'r') as f:
+                config = yaml.safe_load(f)
+                llm_config = config.get('llm_config', {})
+                return {
+                    'api_key': llm_config.get('api_key'),
+                    'base_url': llm_config.get('base_url')
+                }
+        except Exception as e:
+            print(f"[SERVER] Warning: Could not load config.yaml: {e}")
+
+    return {'api_key': None, 'base_url': None}
 
 
 class DatabaseRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -183,7 +203,20 @@ class DatabaseRequestHandler(http.server.SimpleHTTPRequestHandler):
             db = None
             try:
                 config = DatabaseConfig(db_path=abs_db_path)
-                db = ProgramDatabase(config, read_only=True)
+
+                # Load API settings with priority: config.yaml > environment variables
+                config_settings = load_config_settings(self.search_root)
+                api_key = config_settings.get('api_key') or os.getenv('OPENAI_API_KEY')
+                base_url = config_settings.get('base_url') or os.getenv('OPENAI_BASE_URL')
+
+                if config_settings.get('api_key'):
+                    print(f"[SERVER] Using API settings from config.yaml")
+                elif api_key:
+                    print(f"[SERVER] Using API settings from environment variables")
+                else:
+                    print(f"[SERVER] No API settings found in config or environment")
+
+                db = ProgramDatabase(config, read_only=True, api_key=api_key, base_url=base_url)
 
                 # Set WAL mode compatible settings for read-only connections
                 if db.cursor:

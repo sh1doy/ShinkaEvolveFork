@@ -26,17 +26,24 @@ OPENAI_EMBEDDING_COSTS = {
 }
 
 
-def get_client_model(model_name: str) -> tuple[openai.OpenAI, str]:
+def get_client_model(
+    model_name: str,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None
+) -> tuple[openai.OpenAI, str]:
     if model_name in OPENAI_EMBEDDING_MODELS:
-        client = openai.OpenAI()
+        client = openai.OpenAI(
+            api_key=api_key,
+            base_url=base_url
+        )
         model_to_use = model_name
     elif model_name in AZURE_EMBEDDING_MODELS:
         # get rid of the azure- prefix
         model_to_use = model_name.split("azure-")[-1]
         client = openai.AzureOpenAI(
-            api_key=os.getenv("AZURE_OPENAI_API_KEY"),
+            api_key=api_key or os.getenv("AZURE_OPENAI_API_KEY"),
             api_version=os.getenv("AZURE_API_VERSION"),
-            azure_endpoint=os.getenv("AZURE_API_ENDPOINT"),
+            azure_endpoint=base_url or os.getenv("AZURE_API_ENDPOINT"),
         )
     else:
         raise ValueError(f"Invalid embedding model: {model_name}")
@@ -46,15 +53,22 @@ def get_client_model(model_name: str) -> tuple[openai.OpenAI, str]:
 
 class EmbeddingClient:
     def __init__(
-        self, model_name: str = "text-embedding-3-small", verbose: bool = False
+        self,
+        model_name: str = "text-embedding-3-small",
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+        verbose: bool = False
     ):
         """
         Initialize the EmbeddingClient.
 
         Args:
             model (str): The OpenAI embedding model name to use.
+            api_key (Optional[str]): API key override.
+            base_url (Optional[str]): Base URL override.
+            verbose (bool): Enable verbose logging.
         """
-        self.client, self.model = get_client_model(model_name)
+        self.client, self.model = get_client_model(model_name, api_key, base_url)
         self.verbose = verbose
 
     def get_embedding(

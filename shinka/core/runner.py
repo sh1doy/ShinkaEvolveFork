@@ -160,7 +160,11 @@ class EvolutionRunner:
 
         # Initialize database and scheduler
         db_config.db_path = str(db_path)
-        self.db = ProgramDatabase(config=db_config)
+        self.db = ProgramDatabase(
+            config=db_config,
+            api_key=self.llm_config.get('api_key'),
+            base_url=self.llm_config.get('base_url')
+        )
         self.scheduler = JobScheduler(
             job_type=evo_config.job_type,
             config=job_config,  # type: ignore
@@ -178,6 +182,8 @@ class EvolutionRunner:
         if evo_config.embedding_model is not None:
             self.embedding = EmbeddingClient(
                 model_name=evo_config.embedding_model,
+                api_key=self.llm_config.get('api_key'),
+                base_url=self.llm_config.get('base_url'),
                 verbose=verbose,
             )
         else:
